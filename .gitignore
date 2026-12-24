@@ -2,16 +2,29 @@
 /Django/single_pages/migrations/
 /MLnDL/datasets/
 /MLnDL/my_pet_classifier/
-/venv/
 /MLnDL/model.png
 webdriver
 examples
 data
 .DS_Store
 .idea/*
-__pycache__
+__pycache__/
 
 *.dot
 *.png
 *.svg
 result.txt
+
+# Secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.salt
+
+# Python
+*.py[cod]
+.venv/
+venv/
+env/
+.ipynb_checkpoints/

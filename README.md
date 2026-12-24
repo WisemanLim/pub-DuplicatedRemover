@@ -18,21 +18,27 @@
 ### 이미지 중복 제거 (DIRemover.py)
 
 ```bash
-python DIRemover.py
-```
+# 기본값: 목록만 출력(dry-run), 파일을 변경하지 않음
+python DIRemover.py <검사할 폴더>
 
-실행 후:
-1. 검사할 폴더 경로 입력
-2. 'move' 또는 'delete' 선택
-3. 이동할 경우 대상 폴더 경로 입력
+# 중복 파일을 별도 폴더로 이동
+python DIRemover.py <검사할 폴더> --move-to <대상 폴더>
+
+# 중복 파일을 영구 삭제
+python DIRemover.py <검사할 폴더> --delete
+```
 
 ### PDF 중복 제거 (DPDFRemover.py)
 
 ```bash
-python DPDFRemover.py
+# 기본값: 목록만 출력(dry-run)
+python DPDFRemover.py <검사할 폴더>
+
+# 중복 파일을 영구 삭제
+python DPDFRemover.py <검사할 폴더> --delete
 ```
 
-**주의**: 이 스크립트는 현재 검증되지 않았으므로 사용을 권장하지 않습니다.
+**주의**: 이 스크립트는 충분히 검증되지 않았습니다. 이미지는 perceptual hash만 비교하므로 비슷한 다른 이미지가 중복으로 판정될 수 있습니다. `--delete` 전에 목록을 확인하고 백업하세요. 텍스트가 없는 PDF(스캔본 등)는 비교하지 않습니다.
 
 ## 요구사항
 

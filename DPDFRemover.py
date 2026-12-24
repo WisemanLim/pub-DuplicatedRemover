@@ -1,11 +1,12 @@
 # Dupilcated PDF Remover
 # -*- coding:utf-8 -*-
 # !/usr/bin/python
+import argparse
 import os
 import hashlib
 import imagehash
 from PIL import Image
-from PyPDF2 import PdfFileReader
+from PyPDF2 import PdfReader
 
 def get_image_hash(image_path):
     """Generate a perceptual hash for an image file."""
@@ -16,19 +17,22 @@ def get_image_hash(image_path):
 def get_pdf_hash(pdf_path):
     """Generate a hash for a PDF file based on its content."""
     hasher = hashlib.md5()
+    has_text = False
     try:
         with open(pdf_path, 'rb') as f:
-            pdf = PdfFileReader(f)
-            for page_num in range(pdf.numPages):
-                page = pdf.getPage(page_num)
-                hasher.update(page.extract_text().encode('utf-8', errors='ignore'))
+            pdf = PdfReader(f)
+            for page in pdf.pages:
+                text = page.extract_text()
+                has_text = has_text or bool(text.strip())
+                hasher.update(text.encode('utf-8', errors='ignore'))
     except Exception as e:
         print(f"Error processing PDF {pdf_path}: {e}")
         return None
-    return hasher.hexdigest()
+    # Scanned PDFs without text would all share the same hash, so never treat them as duplicates
+    return hasher.hexdigest() if has_text else None
 
 def find_duplicate_files(folder_path):
-    """Find and remove duplicate images and PDFs in a folder, including subdirectories."""
+    """Find duplicate images and PDFs in a folder, including subdirectories."""
     file_hashes = {}
     duplicates = []
 
@@ -42,6 +46,7 @@ def find_duplicate_files(folder_path):
                     img_hash = get_image_hash(file_path)
 
                     if img_hash in file_hashes:
+                        print(f"Duplicate found: {file_path} -> {file_hashes[img_hash]}")
                         duplicates.append(file_path)
                     else:
                         file_hashes[img_hash] = file_path
@@ -50,7 +55,10 @@ def find_duplicate_files(folder_path):
                 elif file.lower().endswith('.pdf'):
                     pdf_hash = get_pdf_hash(file_path)
 
-                    if pdf_hash and pdf_hash in file_hashes:
+                    if pdf_hash is None:
+                        print(f"Skipped (no comparable text): {file_path}")
+                    elif pdf_hash in file_hashes:
+                        print(f"Duplicate found: {file_path} -> {file_hashes[pdf_hash]}")
                         duplicates.append(file_path)
                     else:
                         file_hashes[pdf_hash] = file_path
@@ -69,18 +77,23 @@ def delete_files(file_list):
             print(f"Error deleting {file}: {e}")
 
 if __name__ == "__main__":
-    print("검증되지 않았으니 사용을 금함")
-    exit(0)
+    parser = argparse.ArgumentParser(description="Find duplicate images and PDFs (dry run by default)")
+    parser.add_argument("folder", nargs="?", help="folder to clean (including subdirectories)")
+    parser.add_argument("--delete", action="store_true", help="permanently delete duplicates")
+    args = parser.parse_args()
 
-    folder_path = input("Enter the folder path to clean duplicate images and PDFs: ")
+    print("검증되지 않은 스크립트이므로 --delete 사용 전 반드시 결과 목록을 확인하고 백업할 것")
+    folder_path = args.folder or input("Enter the folder path to clean duplicate images and PDFs: ")
 
     if os.path.exists(folder_path):
         duplicates = find_duplicate_files(folder_path)
 
-        if duplicates:
+        if not duplicates:
+            print("No duplicate files found.")
+        elif args.delete:
             print(f"Found {len(duplicates)} duplicate files.")
             delete_files(duplicates)
         else:
-            print("No duplicate files found.")
+            print(f"Dry run: {len(duplicates)} duplicate files found, nothing deleted. Use --delete to delete them.")
     else:
         print("Invalid folder path!")
